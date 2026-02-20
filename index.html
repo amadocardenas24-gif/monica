@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Terapia Binaural Gamma 40 Hz - Mónica</title>
+    <style>
+        body { background: #000; color: #ff3300; font-family: 'Segoe UI', sans-serif; text-align: center; margin: 0; overflow: hidden; }
+        .monitor { width: 95%; height: 50vh; margin: 20px auto; border: 2px solid #440000; background: radial-gradient(circle, #1a0000 0%, #000 100%); }
+        canvas { width: 100%; height: 100%; display: block; }
+        #timer { font-size: 80px; font-family: monospace; color: #ff0000; text-shadow: 0 0 20px #ff0000; margin: 10px; }
+        .tag { font-size: 14px; letter-spacing: 5px; color: #660000; margin-top: 20px; text-transform: uppercase; }
+        #status { height: 40px; color: #ff6666; font-size: 1.4em; font-weight: 300; margin: 15px; }
+        button { padding: 25px 50px; font-size: 22px; cursor: pointer; background: #330000; color: #ff0000; border: 2px solid #ff0000; border-radius: 10px; font-weight: bold; transition: 0.3s; }
+        button:hover { background: #ff0000; color: #000; box-shadow: 0 0 50px #ff0000; }
+    </style>
+</head>
+<body>
+
+    <div class="tag">Protocolo de Estimulación Gamma • Ley de Winter</div>
+    <h1>Inducción Mónica para Alzheimer</h1>
+
+    <div id="timer">10:00</div>
+
+    <div class="monitor">
+        <canvas id="onda"></canvas>
+    </div>
+
+    <div id="status">⚡ REFIERE EL USO DE AURICULARES</div>
+    <button id="btnIniciar">INICIAR MEDITACIÓN MÓNICA</button>
+
+    <script>
+        const timerEl = document.getElementById('timer');
+        const statusEl = document.getElementById('status');
+        const canvas = document.getElementById('onda');
+        const ctx = canvas.getContext('2d');
+        const btnIniciar = document.getElementById('btnIniciar');
+
+        let tiempo = 600;
+        let audioCtx, oscIzq, oscDer, gainNode, wakeLock;
+
+        // FUNCIÓN DE VOZ (MEDITACIÓN GUIADA)
+        function narrar(mensaje) {
+            const synth = window.speechSynthesis;
+            const utterance = new SpeechSynthesisUtterance(mensaje);
+            utterance.lang = 'es-ES';
+            utterance.rate = 0.8; 
+            utterance.pitch = 0.7; // Voz profunda y calmante
+            synth.speak(utterance);
+            statusEl.innerText = mensaje;
+        }
+
+        async function iniciarTerapia() {
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            
+            // CONFIGURACIÓN BINAURAL MÓNICA (Ley de Winter)
+            oscIzq = audioCtx.createOscillator();
+            oscDer = audioCtx.createOscillator();
+            const pannerIzq = audioCtx.createStereoPanner();
+            const pannerDer = audioCtx.createStereoPanner();
+            gainNode = audioCtx.createGain();
+
+            // 432Hz (Base Armónica) y 472Hz (Diferencial de 40Hz para Gamma)
+            oscIzq.frequency.value = 432;
+            oscDer.frequency.value = 472;
+            
+            pannerIzq.pan.value = -1;
+            pannerDer.pan.value = 1;
+            
+            // VOLUMEN REFORZADO PARA QUE SE ESCUCHE EL PULSO
+            gainNode.gain.value = 0.5; 
+
+            oscIzq.connect(pannerIzq).connect(gainNode);
+            oscDer.connect(pannerDer).connect(gainNode);
+            gainNode.connect(audioCtx.destination);
+
+            oscIzq.start();
+            oscDer.start();
+            
+            btnIniciar.style.display = 'none';
+            if ('wakeLock' in navigator) wakeLock = await navigator.wakeLock.request('screen');
+
+            actualizar();
+            dibujar();
+        }
+
+        function actualizar() {
+            let m = Math.floor(tiempo / 60);
+            let s = tiempo % 60;
+            timerEl.innerText = `${m}:${s < 10 ? '0' : ''}${s}`;
+
+            // HITOS DE LA MEDITACIÓN GUIADA
+            if (tiempo === 598) narrar("Bienvenida. Cierra los ojos. Escucha el pulso de cuarenta hercios.");
+            if (tiempo === 540) narrar("La Ley de Winter está equilibrando tus campos. Respira profundo.");
+            if (tiempo === 300) narrar("Tu cerebro está en sintonía Gamma. Limpiando y restaurando la memoria.");
+            if (tiempo === 60) narrar("Fase final. Siente la paz de la frecuencia mónica.");
+            if (tiempo === 1) narrar("Sesión terminada. Quédate en silencio unos instantes.");
+
+            if (tiempo > 0) {
+                tiempo--;
+                setTimeout(actualizar, 1000);
+            } else {
+                oscIzq.stop(); oscDer.stop();
+                if (wakeLock) wakeLock.release();
+            }
+        }
+
+        function dibujar() {
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.1)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.beginPath();
+            ctx.strokeStyle = '#ff0000';
+            ctx.lineWidth = 4;
+            ctx.shadowBlur = 20;
+            ctx.shadowColor = '#ff0000';
+
+            const ahora = Date.now() * 0.005;
+            for (let x = 0; x < canvas.width; x++) {
+                // Cálculo de onda mónica para visualización de 40Hz
+                const y = (canvas.height / 2) + Math.sin(x * 0.02 + ahora) * (Math.sin(ahora * 0.8) * 90);
+                if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+            }
+            ctx.stroke();
+            requestAnimationFrame(dibujar);
+        }
+
+        btnIniciar.addEventListener('click', () => {
+            canvas.width = canvas.offsetWidth;
+            canvas.height = canvas.offsetHeight;
+            iniciarTerapia();
+        });
+    </script>
+</body>
+</html>
